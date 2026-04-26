@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="SmartRate — AI-powered rating system with live sentiment analysis, smart recommendations and more." />
+  <title>SmartRate | Verified Reviews</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Orbitron:wght@500;700;900&family=Righteous&family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=3" />
+</head>
+<body>
+
+  <!-- Loading Overlay -->
+  <div id="loadingOverlay" class="loading-overlay hidden">
+    <div class="spinner-ring"></div>
+    <p id="loadingText">Loading...</p>
+  </div>
+
+  <!-- Toast -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- ═════════ USER STATS MODAL ═════════ -->
+  <div id="statsModal" class="modal hidden">
+    <div class="modal-content glass-modal glow-border">
+      <span class="close" onclick="closeStats()">&times;</span>
+      <h2>Your Profile &amp; Stats</h2>
+      <div id="statsContent" class="stats-grid"></div>
+    </div>
+  </div>
+
+
+  <!-- ═════════ HEADER ═════════ -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="logo" onclick="goBackToProducts()">
+        <span class="logo-star">⭐</span>
+        <span class="logo-text">SmartRate</span>
+        <span class="logo-ai-badge">AI</span>
+      </div>
+      <div class="slogan-wrapper"><div class="slogan-scroll">Where Data Meets Trust</div></div>
+      <div id="headerUser" class="header-user hidden">
+        <div class="user-chip" onclick="showStats()" title="View your stats">
+          <div class="user-avatar" id="userAvatar">U</div>
+          <span id="welcomeUser">User</span>
+          <span class="stats-icon">📊</span>
+        </div>
+        <button class="btn btn-outline-sm" onclick="logout()">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+
+  <!-- ═════════ AUTH SECTION ═════════ -->
+  <section id="authSection" class="section">
+    <div class="auth-page">
+      <div class="auth-card">
+        <div class="auth-brand">
+          <div class="brand-icon">⭐</div>
+          <h1 class="brand-name">SmartRate</h1>
+          <p class="brand-sub">Rate products. Share reviews.<br>Discover what's truly worth it.</p>
+          <div class="brand-features">
+            <div class="brand-feat"><span>🎯</span> Weighted Bayesian ratings</div>
+            <div class="brand-feat"><span>🧠</span> Live AI sentiment analysis</div>
+            <div class="brand-feat"><span>✨</span> Smart recommendations</div>
+            <div class="brand-feat"><span>🔥</span> Trending products</div>
+            <div class="brand-feat"><span>🔒</span> Secure &amp; spam-free</div>
+          </div>
+        </div>
+        <div class="auth-form-wrap">
+          <div class="auth-tabs">
+            <button class="atab active" id="loginTab" onclick="switchTab('login')">Sign In</button>
+            <button class="atab" id="regTab" onclick="switchTab('register')">Sign Up</button>
+          </div>
+          <form id="loginForm" onsubmit="handleLogin(event)">
+            <div class="fgroup">
+              <label class="flabel">Email</label>
+              <input type="email" id="loginEmail" class="finput" placeholder="you@example.com" required />
+            </div>
+            <div class="fgroup">
+              <label class="flabel">Password</label>
+              <input type="password" id="loginPassword" class="finput" placeholder="••••••••" required />
+            </div>
+            <button type="submit" class="btn btn-primary w100">Sign In →</button>
+            <p class="auth-hint">No account? <a href="#" onclick="switchTab('register');return false;">Sign up free</a></p>
+          </form>
+          <form id="registerForm" class="hidden" onsubmit="handleRegister(event)">
+            <div class="fgroup">
+              <label class="flabel">Username</label>
+              <input type="text" id="regUsername" class="finput" placeholder="cooluser" minlength="3" maxlength="20" required />
+            </div>
+            <div class="fgroup">
+              <label class="flabel">Email</label>
+              <input type="email" id="regEmail" class="finput" placeholder="you@example.com" required />
+            </div>
+            <div class="fgroup">
+              <label class="flabel">Password <span class="flabel-hint">(min 6 chars)</span></label>
+              <input type="password" id="regPassword" class="finput" placeholder="••••••••" minlength="6" required />
+            </div>
+            <button type="submit" class="btn btn-primary w100">Create Account →</button>
+            <p class="auth-hint">Have an account? <a href="#" onclick="switchTab('login');return false;">Sign in</a></p>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════ PRODUCTS SECTION ═════════ -->
+  <section id="productsSection" class="section hidden">
+    <div class="page-wrap">
+      <div class="topbar">
+        <div>
+          <h2 class="page-title">🛍️ Product Catalog</h2>
+          <p class="page-sub">Browse, rate &amp; review products</p>
+        </div>
+        <div class="topbar-right">
+          <!-- Smart Search -->
+          <div class="search-wrap" id="searchWrap">
+            <input type="text" id="searchInput" class="search-input" placeholder="🔍  Search products or reviews…" oninput="doSearch(this.value)" onfocus="showSearch()" />
+            <div id="searchResults" class="search-results hidden"></div>
+          </div>
+          <button id="recBtn" class="rec-btn hidden" onclick="toggleRec()">
+            ✨ Picks <span class="rec-badge" id="recBadge">3</span>
+          </button>
+          <button class="btn btn-primary" style="padding:4px 12px;font-size:13px;border-radius:20px;" onclick="showUploadModal()">➕ Add Product</button>
+        </div>
+      </div>
+
+      <!-- Recommendations panel -->
+      <div id="recPanel" class="rec-panel hidden">
+        <div class="rec-panel-top">
+          <span>✨ Recommended For You</span>
+          <button onclick="toggleRec()" class="close-x">✕</button>
+        </div>
+        <div id="recList" class="rec-list"></div>
+      </div>
+
+      <!-- 🔥 Trending Row -->
+      <div id="trendingSection" class="trending-section hidden">
+        <div class="trending-header">
+          <span class="trending-label">🔥 Trending This Week</span>
+          <span class="trending-sub">Most active products</span>
+        </div>
+        <div id="trendingList" class="trending-list"></div>
+      </div>
+
+      <!-- Category chips -->
+      <div class="chips-bar" id="catsBar">
+        <!-- Dynamically populated via script.js -->
+      </div>
+
+      <div id="productsGrid" class="products-grid"></div>
+    </div>
+  </section>
+
+  <!-- ═════════ DETAIL SECTION ═════════ -->
+  <section id="detailSection" class="section hidden">
+    <div class="page-wrap">
+      <div class="back-bar">
+        <button class="back-btn" onclick="goBackToProducts()">← Back</button>
+        <span id="breadcrumb" class="breadcrumb"></span>
+      </div>
+
+      <!-- Product banner -->
+      <div id="productBanner" class="product-banner"></div>
+
+      <div class="detail-grid">
+
+        <!-- LEFT -->
+        <div class="detail-left">
+          <!-- Stats -->
+          <div class="card stats-card">
+            <div class="avg-row">
+              <div class="avg-num" id="avgNum">—</div>
+              <div class="avg-info">
+                <div id="avgStars" class="stars-row"></div>
+                <div id="avgLabel" class="avg-label">No ratings yet</div>
+                <div id="weightedPill" class="w-pill"></div>
+              </div>
+            </div>
+            <div id="distBars" class="dist-bars"></div>
+          </div>
+
+          <!-- 🤖 AI Summary Card -->
+          <div class="card ai-summary-card hidden" id="aiSummaryCard">
+            <div class="ai-summary-header">
+              <span class="ai-badge">🤖 AI Insights</span>
+              <span class="ai-sub">Based on all reviews</span>
+            </div>
+            <div id="aiSummaryContent" class="ai-summary-body" style="position:relative; min-height: 100px;">
+              <div id="aiAnalyzing" class="analyzing-overlay hidden">
+                <div class="ai-glow-ring"></div>
+                <span style="font-size: 12px; color: var(--primary-2); font-weight: 700; letter-spacing: 1px;">ANALYZING...</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Rate Form -->
+          <div class="card rate-card">
+            <h3 class="card-title" id="formTitle">Rate This Product</h3>
+            <input type="hidden" id="editId" />
+
+            <div class="star-picker" id="starPicker">
+              <span class="sp" data-v="1" onmouseover="hoverStar(1)" onmouseout="unhoverStar()" onclick="setRating(1)">★</span>
+              <span class="sp" data-v="2" onmouseover="hoverStar(2)" onmouseout="unhoverStar()" onclick="setRating(2)">★</span>
+              <span class="sp" data-v="3" onmouseover="hoverStar(3)" onmouseout="unhoverStar()" onclick="setRating(3)">★</span>
+              <span class="sp" data-v="4" onmouseover="hoverStar(4)" onmouseout="unhoverStar()" onclick="setRating(4)">★</span>
+              <span class="sp" data-v="5" onmouseover="hoverStar(5)" onmouseout="unhoverStar()" onclick="setRating(5)">★</span>
+            </div>
+            <p class="star-label" id="starLabel">Select a rating</p>
+
+            <textarea id="reviewInput" class="finput review-ta" placeholder="Share your experience (optional)…" maxlength="1000" rows="4" oninput="onReviewInput(this)"></textarea>
+            <div class="char-row"><span id="charCount">0</span>/1000</div>
+
+            <!-- 🧠 Live Sentiment Panel -->
+            <div id="sentimentPanel" class="sentiment-panel hidden">
+              <div class="sp-header">🧠 Live AI Analysis</div>
+              <div class="sp-row">
+                <div class="sp-sentiment" id="spSentiment">—</div>
+                <div class="sp-confidence" id="spConf"></div>
+              </div>
+              <div id="spKeywords" class="sp-keywords"></div>
+            </div>
+
+            <!-- ⚠️ Mismatch Warning -->
+            <div id="mismatchWarn" class="mismatch-warn hidden">
+              ⚠️ Your review sounds <strong id="mismatchSentimentLabel">positive</strong> but you selected a low star rating. Double-check before submitting!
+            </div>
+
+            <div class="form-btns">
+              <button class="btn btn-primary" id="submitBtn" onclick="submitRating()">Submit Rating</button>
+              <button class="btn btn-ghost hidden" id="cancelBtn" onclick="cancelEdit()">Cancel</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: Reviews -->
+        <div class="detail-right">
+          <div class="reviews-topbar">
+            <h3 class="reviews-title">Reviews</h3>
+            <div class="review-ctrls">
+              <select id="sortSel" class="sel" onchange="onSort(this.value)">
+                <option value="recent">Most Recent</option>
+                <option value="highest">Highest First</option>
+                <option value="lowest">Lowest First</option>
+              </select>
+              <select id="filterSel" class="sel" onchange="onFilter(this.value)">
+                <option value="all">All Stars</option>
+                <option value="5">5 Stars</option>
+                <option value="4">4 Stars</option>
+                <option value="3">3 Stars</option>
+                <option value="2">2 Stars</option>
+                <option value="1">1 Star</option>
+              </select>
+            </div>
+          </div>
+          <div id="reviewsList"></div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════ ADD PRODUCT PAGE ═════════ -->
+  <section id="uploadSection" class="section hidden">
+    <div class="page-wrap">
+      <div class="back-bar">
+        <button class="back-btn" onclick="showProducts()">← Back to Catalog</button>
+        <span class="breadcrumb">Add Verified Product</span>
+      </div>
+      
+      <div class="upload-page-wrap">
+        <div class="upload-page-hero">
+          <div class="upload-hero-icon">📦</div>
+          <h1 class="upload-hero-title">Add a Verified Product</h1>
+          <p class="upload-hero-sub">Share a product you've genuinely purchased. Upload your receipt for verification &mdash; it stays strictly private and helps protect the community from fake reviews.</p>
+        </div>
+        <div class="upload-page-card">
+          <form id="uploadForm" onsubmit="handleUpload(event)" class="upload-form">
+            <div class="upload-form-grid">
+              <div class="fgroup">
+                <label class="flabel">Product Name</label>
+                <input type="text" id="upName" class="finput" placeholder="What did you buy?" required />
+              </div>
+              <div class="fgroup">
+                <label class="flabel">Category</label>
+                <input type="text" id="upCat" class="finput" placeholder="e.g. Furniture, Gaming, Books" required />
+              </div>
+            </div>
+            <div class="fgroup">
+              <label class="flabel">Description</label>
+              <textarea id="upDesc" class="finput" rows="3" placeholder="Describe the product honestly..." required></textarea>
+            </div>
+            <div class="upload-files-grid">
+              <div class="upload-drop-zone" id="prodDropZone">
+                <div class="upload-drop-icon">📷</div>
+                <div class="upload-drop-label">Product Photo</div>
+                <div class="upload-drop-sub">Visible to community</div>
+                <input type="file" id="upProdImg" accept="image/*" required class="upload-file-input" onchange="previewUpload(this,'prodPreview')" />
+                <img id="prodPreview" class="upload-preview hidden" />
+              </div>
+              <div class="upload-drop-zone" id="rectDropZone">
+                <div class="upload-drop-icon">🧾</div>
+                <div class="upload-drop-label">Purchase Receipt</div>
+                <div class="upload-drop-sub">Private &mdash; never shown to others</div>
+                <input type="file" id="upReceiptImg" accept="image/*" required class="upload-file-input" onchange="previewUpload(this,'rectPreview')" />
+                <img id="rectPreview" class="upload-preview hidden" />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary upload-submit-btn">✅ Submit for Verification</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════ AI CHATBOX ═════════ -->
+  <div id="aiChatWrapper" class="ai-chat-wrapper">
+    <div id="aiChatWindow" class="ai-chat-window hidden">
+      <div class="chat-header">
+        <div class="chat-header-info">
+          <span class="chat-logo">🤖</span>
+          <div>
+            <div class="chat-title">SmartRate AI</div>
+            <div class="chat-status">Online</div>
+          </div>
+        </div>
+        <button class="close-chat" onclick="toggleChat()">✕</button>
+      </div>
+      <div id="chatMessages" class="chat-messages">
+        <div class="chat-msg ai-msg">
+          Hello! I'm your SmartRate AI assistant. Ask me anything about these products or reviews!
+        </div>
+      </div>
+      <div class="chat-input-area">
+        <input type="text" id="chatInput" placeholder="Type a message..." onkeypress="handleChatKey(event)" />
+        <button class="chat-send-btn" onclick="sendChatMessage()">
+          <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+        </button>
+      </div>
+    </div>
+    <button id="chatToggleBtn" class="chat-toggle-btn" onclick="toggleChat()" title="Ask AI">
+      <span class="chat-icon">💬</span>
+      <span class="chat-pulse"></span>
+    </button>
+  </div>
+
+  <script src="script.js?v=3"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+node_modules
+uploads
+error.log
+test.js
+test_chat.js
+test_detailed_chat.js
+test_gemini.js
+.env
