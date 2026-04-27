@@ -1,9 +1,27 @@
 {
   "version": 2,
-  "routes": [
+  "builds": [
     {
-      "src": "/(.*)",
-      "dest": "/backend/server.js"
+      "src": "backend/server.js",
+      "use": "@vercel/node"
     }
+  ],
+  "routes": [
+    { "src": "/style.css", "dest": "/style.css" },
+    { "src": "/backend/script.js", "dest": "/backend/script.js" },
+    { "src": "/auth/(.*)", "dest": "/backend/server.js" },
+    { "src": "/products(.*)", "dest": "/backend/server.js" },
+    { "src": "/rate", "dest": "/backend/server.js" },
+    { "src": "/ratings/(.*)", "dest": "/backend/server.js" },
+    { "src": "/community/(.*)", "dest": "/backend/server.js" },
+    { "src": "/analyze", "dest": "/backend/server.js" },
+    { "src": "/chat/(.*)", "dest": "/backend/server.js" },
+    { "src": "/trending", "dest": "/backend/server.js" },
+    { "src": "/search(.*)", "dest": "/backend/server.js" },
+    { "src": "/user/(.*)", "dest": "/backend/server.js" },
+    { "src": "/recommendations", "dest": "/backend/server.js" },
+    { "src": "/api/(.*)", "dest": "/backend/server.js" },
+    { "src": "/uploads/(.*)", "dest": "/backend/server.js" },
+    { "src": "/(.*)", "dest": "/frontend/$1" }
   ]
 }
