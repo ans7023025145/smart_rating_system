@@ -426,6 +426,24 @@ app.put('/api/admin/users/:id/ban', adminAuth, async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+app.get('/api/admin/products', adminAuth, async (req, res) => {
+  try {
+    const comms = await CommunityProduct.find().lean().sort({ createdAt: -1 });
+    res.json(comms);
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+app.delete('/api/admin/products/:id', adminAuth, async (req, res) => {
+  try {
+    const existing = await CommunityProduct.findById(req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Product not found' });
+    await CommunityProduct.findByIdAndDelete(req.params.id);
+    // Remove from in-memory cache so it disappears immediately
+    PRODUCTS = PRODUCTS.filter(p => p.id !== req.params.id);
+    res.json({ success: true });
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
 app.get('/api/make-me-admin/:username', async (req, res) => {
   try {
     const user = await User.findOneAndUpdate({ username: req.params.username }, { role: 'admin' }, { new: true });

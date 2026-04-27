@@ -999,3 +999,33 @@ async function deleteAdminRating(id) {
     loadAdminRatings();
   } catch (e) { showToast(e.message, 'error'); }
 }
+
+async function loadAdminProducts() {
+  try {
+    showLoading('Loading Products...');
+    const products = await api('/api/admin/products');
+    let html = `<h3>Manage Community Products</h3><table class="admin-table">
+      <tr><th>Image</th><th>Name</th><th>Category</th><th>Action</th></tr>`;
+    products.forEach(p => {
+      html += `<tr>
+        <td><img src="${p.imageUrl}" style="width:40px; height:40px; object-fit:cover; border-radius:4px;"></td>
+        <td>${escHtml(p.name)}</td>
+        <td>${escHtml(p.category)}</td>
+        <td><button class="btn btn-outline-sm s-negative" style="border-color:var(--danger); color:var(--danger)" onclick="deleteAdminProduct('${p._id}')">Delete</button></td>
+      </tr>`;
+    });
+    html += `</table>`;
+    document.getElementById('adminContent').innerHTML = html;
+  } catch (e) {
+    showToast(e.message, 'error');
+  } finally { hideLoading(); }
+}
+
+async function deleteAdminProduct(id) {
+  if(!confirm('Are you sure you want to delete this product? This will remove it from the catalog immediately.')) return;
+  try {
+    await api('/api/admin/products/' + id, 'DELETE');
+    showToast('Product deleted');
+    loadAdminProducts();
+  } catch (e) { showToast(e.message, 'error'); }
+}
