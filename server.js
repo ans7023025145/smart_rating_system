@@ -37,9 +37,22 @@ const rateLimiter = rateLimit({ windowMs: 60 * 1000, max: 15, message: { error: 
 app.use(globalLimiter);
 
 // ── MongoDB ───────────────────────────────────────────────────
-mongoose.connect(process.env.MONGO_URI)
-  .then(() => console.log('MongoDB Connected ✅'))
-  .catch(err => console.log('MongoDB Error:', err.message));
+let isConnected = false;
+async function connectDB() {
+  if (isConnected) return;
+  try {
+    await mongoose.connect(process.env.MONGO_URI, {
+      serverSelectionTimeoutMS: 15000,
+      socketTimeoutMS: 45000,
+    });
+    isConnected = true;
+    console.log('MongoDB Connected ✅');
+  } catch (err) {
+    console.log('MongoDB Error:', err.message);
+    isConnected = false;
+  }
+}
+connectDB();
 
 // ── Models ────────────────────────────────────────────────────
 const UserSchema = new mongoose.Schema({
@@ -195,6 +208,23 @@ function verifyEmailDomain(email) {
 }
 
 // ── Routes ────────────────────────────────────────────────────
+
+// Health check for debugging Vercel deployment
+app.get('/api/health', async (req, res) => {
+  try {
+    await connectDB();
+    const state = mongoose.connection.readyState;
+    const stateMap = { 0: 'disconnected', 1: 'connected', 2: 'connecting', 3: 'disconnecting' };
+    res.json({
+      status: state === 1 ? 'ok' : 'error',
+      mongo: stateMap[state] || 'unknown',
+      envSet: !!process.env.MONGO_URI,
+      uriPrefix: process.env.MONGO_URI ? process.env.MONGO_URI.substring(0, 20) + '...' : 'NOT SET'
+    });
+  } catch (err) {
+    res.status(500).json({ status: 'error', message: err.message });
+  }
+});
 
 // Auth
 app.post('/auth/register', authLimiter, async (req, res) => {
