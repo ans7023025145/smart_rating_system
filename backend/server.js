@@ -113,8 +113,20 @@ async function loadProducts() {
     }));
     console.log(`[loadProducts] Fetched ${PRODUCTS.length} products from FakeStore API`);
   } catch (e) {
-    console.error('[loadProducts] FakeStore API failed:', e.message);
-    // Don't throw - let community products load even if FakeStore is down
+    console.error('[loadProducts] FakeStore API failed, falling back to local file:', e.message);
+    try {
+      const localData = require(path.join(__dirname, 'fakestore_products.json'));
+      PRODUCTS = localData.map(p => ({
+        id: String(p.id),
+        name: p.title,
+        category: p.category,
+        description: p.description,
+        imageUrl: p.image
+      }));
+      console.log(`[loadProducts] Loaded ${PRODUCTS.length} products from local fallback`);
+    } catch(err) {
+      console.error('[loadProducts] Local fallback failed:', err.message);
+    }
   }
 
   // Load community products from DB (separate try/catch so FakeStore products still work)
@@ -214,11 +226,15 @@ function verifyEmailDomain(email) {
 }
 
 // ── Serverless Readiness Middleware (ensures DB + products are loaded) ─
+let productsLoadingPromise = null;
 app.use(async (req, res, next) => {
   try {
     await connectDB();
     if (PRODUCTS.length === 0) {
-      await loadProducts();
+      if (!productsLoadingPromise) {
+        productsLoadingPromise = loadProducts();
+      }
+      await productsLoadingPromise;
     }
   } catch(e) {
     console.error('Readiness check failed:', e.message);
