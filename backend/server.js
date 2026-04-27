@@ -136,7 +136,7 @@ function loadProducts() {
   });
 }
 // Load products initially
-loadProducts();
+const productsReady = loadProducts();
 
 // ── NLP Helpers ───────────────────────────────────────────────
 const POS_WORDS = ['excellent', 'great', 'amazing', 'good', 'love', 'perfect', 'awesome', 'fantastic', 'wonderful', 'best', 'happy', 'recommend', 'brilliant', 'outstanding', 'superb', 'impressive', 'beautiful', 'quality', 'satisfied', 'pleased', 'delighted', 'nice', 'enjoyed', 'worth', 'stunning', 'reliable', 'incredible', 'exceptional', 'comfortable', 'smooth', 'fast', 'durable', 'premium', 'solid', 'clear'];
@@ -212,6 +212,17 @@ function verifyEmailDomain(email) {
     throw new Error('Only @gmail.com addresses are allowed.');
   }
 }
+
+// ── Serverless Readiness Middleware (ensures DB + products are loaded) ─
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    await productsReady;
+  } catch(e) {
+    console.error('Readiness check failed:', e.message);
+  }
+  next();
+});
 
 // ── Routes ────────────────────────────────────────────────────
 
