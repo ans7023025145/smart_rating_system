@@ -785,7 +785,7 @@ YOUR ROLE:
   } catch (err) {
     console.error('[AI Error] General chat failed:', err.message);
     res.json({
-      text: `I'm having trouble connecting to my AI service right now. Here's what I can tell you: SmartRate has ${PRODUCTS.length} products available for review. Try browsing the catalog or asking me again in a moment!`
+      text: `ERROR_DEBUG: ${err.message}. I'm having trouble connecting to my AI service right now. Here's what I can tell you: SmartRate has ${PRODUCTS.length} products available for review. Try browsing the catalog or asking me again in a moment!`
     });
   }
 });
