@@ -1,4 +1,4 @@
-require('dotenv').config();
+require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const express = require('express');
 const cors = require('cors');
 const mongoose = require('mongoose');
@@ -21,9 +21,15 @@ const JWT_SECRET = process.env.JWT_SECRET || 'smartrate_secret_2024';
 app.use(cors());
 app.use(express.json({ limit: '20mb' }));
 app.use(express.urlencoded({ extended: true, limit: '20mb' }));
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 // ── Serve Frontend Static Files (no-cache for dev) ───────────
-app.use(express.static(path.join(__dirname), {
+app.use(express.static(path.join(__dirname, '..'), {
+  setHeaders: function (res) {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+    res.set('Pragma', 'no-cache');
+  }
+}));
+app.use(express.static(path.join(__dirname, '..', 'frontend'), {
   setHeaders: function (res) {
     res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
     res.set('Pragma', 'no-cache');
@@ -751,7 +757,7 @@ app.get('/recommendations', auth, async (req, res) => {
 });
 
 // Fallback SPA
-app.use((req, res) => { res.sendFile(path.join(__dirname, 'index.html')); });
+app.use((req, res) => { res.sendFile(path.join(__dirname, '..', 'frontend', 'index.html')); });
 
 if (require.main === module) {
   app.listen(PORT, () => {
