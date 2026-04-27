@@ -287,6 +287,37 @@ app.get('/api/debug-fakestore', async (req, res) => {
     });
   }
 });
+
+app.get('/api/debug-files', (req, res) => {
+  const fs = require('fs');
+  const path = require('path');
+  try {
+    let rootFiles = [];
+    try { rootFiles = fs.readdirSync(process.cwd()); } catch(e){}
+    let dirnameFiles = [];
+    try { dirnameFiles = fs.readdirSync(__dirname); } catch(e){}
+    let requireResult = 'failed';
+    let requireError = '';
+    try {
+      const localData = require('./fakestore_products.json');
+      requireResult = 'success: ' + localData.length;
+    } catch(e) {
+      requireError = e.message;
+    }
+    let requireJoinResult = 'failed';
+    let requireJoinError = '';
+    try {
+      const localData = require(path.join(__dirname, 'fakestore_products.json'));
+      requireJoinResult = 'success: ' + localData.length;
+    } catch(e) {
+      requireJoinError = e.message;
+    }
+    res.json({ cwd: process.cwd(), __dirname: __dirname, rootFiles, dirnameFiles, requireResult, requireError, requireJoinResult, requireJoinError });
+  } catch(e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
 // Auth
 app.post('/auth/register', authLimiter, async (req, res) => {
   try {
