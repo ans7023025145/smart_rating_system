@@ -93,50 +93,50 @@ const CommunityProductSchema = new mongoose.Schema({
 const CommunityProduct = mongoose.model('CommunityProduct', CommunityProductSchema);
 
 // ── Products ──────────────────────────────────────────────────
-const https = require('https');
-
 let PRODUCTS = [];
 let CATEGORIES = [];
 
-function loadProducts() {
-  return new Promise((resolve, reject) => {
-    https.get('https://fakestoreapi.com/products', (res) => {
-      let data = '';
-      res.on('data', chunk => data += chunk);
-      res.on('end', async () => {
-        try {
-          const fetched = JSON.parse(data);
-          PRODUCTS = fetched.map(p => ({
-            id: String(p.id),
-            name: p.title,
-            category: p.category,
-            description: p.description,
-            imageUrl: p.image
-          }));
-          const comms = await CommunityProduct.find().lean();
-          comms.forEach(c => {
-            PRODUCTS.push({
-              id: c._id.toString(),
-              name: c.name,
-              description: c.description,
-              category: c.category,
-              imageUrl: c.imageUrl,
-              isCommunity: true
-            });
-          });
-          CATEGORIES = [...new Set(PRODUCTS.map(p => p.category))];
-          console.log(`Loaded ${PRODUCTS.length} total products (API + Community)`);
-          resolve();
-        } catch (e) { console.error('Error parsing FakeStore API:', e); reject(e); }
-      });
-    }).on('error', (e) => {
-      console.error('Error fetching from FakeStore API:', e);
-      reject(e);
+async function loadProducts() {
+  console.log('[loadProducts] Starting product fetch...');
+  try {
+    const response = await fetch('https://fakestoreapi.com/products', {
+      signal: AbortSignal.timeout(8000)
     });
-  });
+    if (!response.ok) throw new Error(`FakeStore API returned ${response.status}`);
+    const fetched = await response.json();
+    PRODUCTS = fetched.map(p => ({
+      id: String(p.id),
+      name: p.title,
+      category: p.category,
+      description: p.description,
+      imageUrl: p.image
+    }));
+    console.log(`[loadProducts] Fetched ${PRODUCTS.length} products from FakeStore API`);
+  } catch (e) {
+    console.error('[loadProducts] FakeStore API failed:', e.message);
+    // Don't throw - let community products load even if FakeStore is down
+  }
+
+  // Load community products from DB (separate try/catch so FakeStore products still work)
+  try {
+    const comms = await CommunityProduct.find().lean();
+    comms.forEach(c => {
+      PRODUCTS.push({
+        id: c._id.toString(),
+        name: c.name,
+        description: c.description,
+        category: c.category,
+        imageUrl: c.imageUrl,
+        isCommunity: true
+      });
+    });
+    console.log(`[loadProducts] Total: ${PRODUCTS.length} products (API + Community)`);
+  } catch (e) {
+    console.error('[loadProducts] Community products failed:', e.message);
+  }
+
+  CATEGORIES = [...new Set(PRODUCTS.map(p => p.category))];
 }
-// Load products initially
-const productsReady = loadProducts();
 
 // ── NLP Helpers ───────────────────────────────────────────────
 const POS_WORDS = ['excellent', 'great', 'amazing', 'good', 'love', 'perfect', 'awesome', 'fantastic', 'wonderful', 'best', 'happy', 'recommend', 'brilliant', 'outstanding', 'superb', 'impressive', 'beautiful', 'quality', 'satisfied', 'pleased', 'delighted', 'nice', 'enjoyed', 'worth', 'stunning', 'reliable', 'incredible', 'exceptional', 'comfortable', 'smooth', 'fast', 'durable', 'premium', 'solid', 'clear'];
@@ -245,6 +245,32 @@ app.get('/api/health', async (req, res) => {
   }
 });
 
+// Debug: test FakeStore API connectivity
+app.get('/api/debug-fakestore', async (req, res) => {
+  try {
+    const start = Date.now();
+    const response = await fetch('https://fakestoreapi.com/products', {
+      signal: AbortSignal.timeout(8000)
+    });
+    const elapsed = Date.now() - start;
+    const data = await response.json();
+    res.json({
+      status: 'ok',
+      httpStatus: response.status,
+      productCount: data.length,
+      elapsed: elapsed + 'ms',
+      cachedProducts: PRODUCTS.length,
+      cachedCategories: CATEGORIES.length
+    });
+  } catch (e) {
+    res.json({
+      status: 'error',
+      error: e.message,
+      cachedProducts: PRODUCTS.length,
+      cachedCategories: CATEGORIES.length
+    });
+  }
+});
 // Auth
 app.post('/auth/register', authLimiter, async (req, res) => {
   try {
