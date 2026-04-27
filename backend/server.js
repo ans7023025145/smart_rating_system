@@ -60,6 +60,13 @@ async function connectDB() {
 }
 connectDB();
 
+let DEBUG_LOGS = [];
+function addLog(msg) {
+  DEBUG_LOGS.push(`[${new Date().toISOString()}] ${msg}`);
+  if (DEBUG_LOGS.length > 100) DEBUG_LOGS.shift();
+}
+
+// ── In-Memory Caches ────────────────────────────────────────────────────
 // ── Models ────────────────────────────────────────────────────
 const UserSchema = new mongoose.Schema({
   username: { type: String, required: true, unique: true, trim: true, minlength: 3, maxlength: 20 },
@@ -97,11 +104,12 @@ let PRODUCTS = [];
 let CATEGORIES = [];
 
 async function loadProducts() {
-  console.log('[loadProducts] Starting product fetch...');
+  addLog('Starting product fetch...');
   try {
     const response = await fetch('https://fakestoreapi.com/products', {
       signal: AbortSignal.timeout(8000)
     });
+    addLog(`Fetch response ok: ${response.ok}, status: ${response.status}`);
     if (!response.ok) throw new Error(`FakeStore API returned ${response.status}`);
     const fetched = await response.json();
     PRODUCTS = fetched.map(p => ({
@@ -111,11 +119,12 @@ async function loadProducts() {
       description: p.description,
       imageUrl: p.image
     }));
-    console.log(`[loadProducts] Fetched ${PRODUCTS.length} products from FakeStore API`);
+    addLog(`Fetched ${PRODUCTS.length} products from FakeStore API`);
   } catch (e) {
-    console.error('[loadProducts] FakeStore API failed, falling back to local file:', e.message);
+    addLog(`FakeStore API failed: ${e.message}`);
     try {
       const localData = require(path.join(__dirname, 'fakestore_products.json'));
+      addLog(`localData required, length: ${localData ? localData.length : 'null'}`);
       PRODUCTS = localData.map(p => ({
         id: String(p.id),
         name: p.title,
@@ -123,9 +132,9 @@ async function loadProducts() {
         description: p.description,
         imageUrl: p.image
       }));
-      console.log(`[loadProducts] Loaded ${PRODUCTS.length} products from local fallback`);
+      addLog(`Loaded ${PRODUCTS.length} products from local fallback`);
     } catch(err) {
-      console.error('[loadProducts] Local fallback failed:', err.message);
+      addLog(`Local fallback failed: ${err.message}`);
     }
   }
 
@@ -316,6 +325,10 @@ app.get('/api/debug-files', (req, res) => {
   } catch(e) {
     res.status(500).json({ error: e.message });
   }
+});
+
+app.get('/api/debug-logs', (req, res) => {
+  res.json({ logs: DEBUG_LOGS, productsLength: PRODUCTS.length });
 });
 
 // Auth
