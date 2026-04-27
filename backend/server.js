@@ -217,7 +217,9 @@ function verifyEmailDomain(email) {
 app.use(async (req, res, next) => {
   try {
     await connectDB();
-    await productsReady;
+    if (PRODUCTS.length === 0) {
+      await loadProducts();
+    }
   } catch(e) {
     console.error('Readiness check failed:', e.message);
   }
