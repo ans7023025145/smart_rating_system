@@ -4,7 +4,6 @@
   "description": "",
   "main": "backend/server.js",
   "scripts": {
-  "build": "vite build",
     "start": "node backend/server.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
@@ -13,7 +12,6 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-     "vite": "^5.0.0",
     "@google/generative-ai": "^0.24.1",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
