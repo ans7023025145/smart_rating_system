@@ -22,6 +22,6 @@
     { "src": "/recommendations", "dest": "/backend/server.js" },
     { "src": "/api/(.*)", "dest": "/backend/server.js" },
     { "src": "/uploads/(.*)", "dest": "/backend/server.js" },
-    { "src": "/(.*)", "dest": "/frontend/$1" }
+    { "src": "/(.*)", "dest": "/frontend/index.html" }
   ]
 }
