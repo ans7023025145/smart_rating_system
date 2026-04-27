@@ -41,6 +41,7 @@
       </div>
       <div class="slogan-wrapper"><div class="slogan-scroll">Where Data Meets Trust</div></div>
       <div id="headerUser" class="header-user hidden">
+        <button id="adminBtn" class="btn btn-outline-sm hidden" onclick="showAdminSection()" style="margin-right:8px; border-color:var(--accent);">Admin</button>
         <div class="user-chip" onclick="showStats()" title="View your stats">
           <div class="user-avatar" id="userAvatar">U</div>
           <span id="welcomeUser">User</span>
@@ -312,6 +313,22 @@
             <button type="submit" class="btn btn-primary upload-submit-btn">✅ Submit for Verification</button>
           </form>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════ ADMIN SECTION ═════════ -->
+  <section id="adminSection" class="section hidden">
+    <div class="glass glow-border" style="padding: 2rem; border-radius: 1rem; max-width: 1000px; margin: 0 auto; margin-top: 2rem;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <h2 class="section-title" style="margin: 0; font-size: 2rem; color: var(--accent);">Admin Dashboard</h2>
+        <div class="auth-tabs" style="margin: 0; min-width: 300px;">
+          <button class="atab active" onclick="loadAdminUsers()">Users</button>
+          <button class="atab" onclick="loadAdminRatings()">Reviews</button>
+        </div>
+      </div>
+      <div id="adminContent" style="overflow-x: auto;">
+        <!-- Dynamic content injected here -->
       </div>
     </div>
   </section>

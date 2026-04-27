@@ -23,8 +23,9 @@ document.addEventListener('DOMContentLoaded', function() {
   var token    = localStorage.getItem('srs_token');
   var username = localStorage.getItem('srs_username');
   var userId   = localStorage.getItem('srs_userId');
+  var role     = localStorage.getItem('srs_role');
   if (token && username && userId) {
-    currentUser = { token: token, username: username, id: userId };
+    currentUser = { token: token, username: username, id: userId, role: role };
     showProducts();
   } else {
     showSection('authSection');
@@ -166,16 +167,18 @@ async function handleRegister(e) {
 }
 
 function saveUser(data) {
-  currentUser = { token:data.token, username:data.username, id:data.id };
+  currentUser = { token:data.token, username:data.username, id:data.id, role:data.role };
   localStorage.setItem('srs_token',    data.token);
   localStorage.setItem('srs_username', data.username);
   localStorage.setItem('srs_userId',   data.id);
+  if (data.role) localStorage.setItem('srs_role', data.role);
 }
 
 function logout() {
   currentUser = null;
-  ['srs_token','srs_username','srs_userId'].forEach(function(k){ localStorage.removeItem(k); });
+  ['srs_token','srs_username','srs_userId','srs_role'].forEach(function(k){ localStorage.removeItem(k); });
   document.getElementById('headerUser').classList.add('hidden');
+  document.getElementById('adminBtn')?.classList.add('hidden');
   showToast('Logged out. See you soon!', 'info');
   showSection('authSection');
 }
@@ -185,10 +188,15 @@ function logout() {
 // ============================================================
 async function showProducts() {
   showSection('productsSection');
-  document.getElementById('headerUser').classList.remove('hidden');
-  document.getElementById('welcomeUser').textContent = currentUser.username;
-  document.getElementById('userAvatar').textContent  = currentUser.username[0].toUpperCase();
-  // Reset chips
+  var hu = document.getElementById('headerUser');
+  if (hu) {
+    hu.classList.remove('hidden');
+    document.getElementById('welcomeUser').textContent = truncate(currentUser.username, 12);
+    document.getElementById('userAvatar').textContent = currentUser.username.charAt(0).toUpperCase();
+    if (currentUser.role === 'admin' && document.getElementById('adminBtn')) {
+      document.getElementById('adminBtn').classList.remove('hidden');
+    }
+  }// Reset chips
   document.querySelectorAll('#catsBar .chip').forEach(function(c){ c.classList.remove('active'); });
   var first = document.querySelector('#catsBar .chip');
   if (first) first.classList.add('active');
@@ -932,4 +940,62 @@ async function handleUpload(e) {
   } catch(err) {
     showToast(err.message, 'error');
   } finally { hideLoading(); }
+}
+
+// ── Admin Functions ───────────────────────────────────────────
+function showAdminSection() {
+  showSection('adminSection');
+  loadAdminUsers();
+}
+
+async function loadAdminUsers() {
+  try {
+    showLoading('Loading Users...');
+    const users = await api('/api/admin/users');
+    let html = `<h3>Manage Users</h3><table class="admin-table">
+      <tr><th>Username</th><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr>`;
+    users.forEach(u => {
+      let status = u.banned ? '<span class="s-badge s-negative">Banned</span>' : '<span class="s-badge s-positive">Active</span>';
+      let action = u.role === 'admin' ? '-' : `<button class="btn btn-outline-sm" onclick="toggleBan('${u._id}')">${u.banned ? 'Unban' : 'Ban'}</button>`;
+      html += `<tr><td>${escHtml(u.username)}</td><td>${escHtml(u.email)}</td><td>${u.role}</td><td>${status}</td><td>${action}</td></tr>`;
+    });
+    html += `</table>`;
+    document.getElementById('adminContent').innerHTML = html;
+  } catch (e) {
+    showToast(e.message, 'error');
+  } finally { hideLoading(); }
+}
+
+async function loadAdminRatings() {
+  try {
+    showLoading('Loading Ratings...');
+    const ratings = await api('/api/admin/ratings');
+    let html = `<h3>Manage Reviews</h3><table class="admin-table">
+      <tr><th>User</th><th>Rating</th><th>Review</th><th>Action</th></tr>`;
+    ratings.forEach(r => {
+      html += `<tr><td>${escHtml(r.username)}</td><td>${r.rating} ⭐</td><td>${escHtml(truncate(r.review, 50))}</td>
+        <td><button class="btn btn-outline-sm s-negative" style="border-color:var(--danger); color:var(--danger)" onclick="deleteAdminRating('${r._id}')">Delete</button></td></tr>`;
+    });
+    html += `</table>`;
+    document.getElementById('adminContent').innerHTML = html;
+  } catch (e) {
+    showToast(e.message, 'error');
+  } finally { hideLoading(); }
+}
+
+async function toggleBan(id) {
+  try {
+    const res = await api('/api/admin/users/' + id + '/ban', 'PUT');
+    showToast(res.banned ? 'User banned' : 'User unbanned');
+    loadAdminUsers();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function deleteAdminRating(id) {
+  if(!confirm('Are you sure you want to delete this review?')) return;
+  try {
+    await api('/api/admin/ratings/' + id, 'DELETE');
+    showToast('Review deleted');
+    loadAdminRatings();
+  } catch (e) { showToast(e.message, 'error'); }
 }

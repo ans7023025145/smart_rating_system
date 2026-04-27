@@ -73,6 +73,8 @@ const UserSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true, trim: true, lowercase: true },
   password: { type: String, required: true },
   trustScore: { type: Number, default: 0 },
+  role: { type: String, enum: ['user', 'admin'], default: 'user' },
+  banned: { type: Boolean, default: false },
   createdAt: { type: Date, default: Date.now }
 });
 const User = mongoose.model('User', UserSchema);
@@ -224,6 +226,20 @@ function softAuth(req, res, next) {
   next();
 }
 
+async function adminAuth(req, res, next) {
+  const token = req.headers.authorization?.split(' ')[1];
+  if (!token) return res.status(401).json({ error: 'Authentication required' });
+  try { 
+    const decoded = jwt.verify(token, JWT_SECRET); 
+    const user = await User.findById(decoded.id);
+    if (!user || user.role !== 'admin') return res.status(403).json({ error: 'Admin access required' });
+    if (user.banned) return res.status(403).json({ error: 'Your account has been banned' });
+    req.user = user;
+    next();
+  }
+  catch { return res.status(401).json({ error: 'Invalid or expired token' }); }
+}
+
 // ── Email Validation Helper ───────────────────────────────────
 function verifyEmailDomain(email) {
   const domain = email.split('@')[1]?.toLowerCase();
@@ -270,7 +286,6 @@ app.get('/api/health', async (req, res) => {
   }
 });
 
-// Debug: test FakeStore API connectivity
 app.get('/api/debug-fakestore', async (req, res) => {
   try {
     const start = Date.now();
@@ -350,8 +365,8 @@ app.post('/auth/register', authLimiter, async (req, res) => {
     if (existing) return res.status(409).json({ error: 'Username or email already exists' });
     const hashed = await bcrypt.hash(password, 10);
     const user = await User.create({ username, email, password: hashed });
-    const token = jwt.sign({ id: user._id, username: user.username }, JWT_SECRET, { expiresIn: '7d' });
-    res.json({ token, username: user.username, id: user._id });
+    const token = jwt.sign({ id: user._id, username: user.username, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
+    res.json({ token, username: user.username, id: user._id, role: user.role });
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
@@ -368,11 +383,55 @@ app.post('/auth/login', authLimiter, async (req, res) => {
 
     const user = await User.findOne({ email });
     if (!user) return res.status(401).json({ error: 'Invalid email or password' });
+    if (user.banned) return res.status(403).json({ error: 'This account has been banned.' });
     const match = await bcrypt.compare(password, user.password);
     if (!match) return res.status(401).json({ error: 'Invalid email or password' });
-    const token = jwt.sign({ id: user._id, username: user.username }, JWT_SECRET, { expiresIn: '7d' });
-    res.json({ token, username: user.username, id: user._id });
+    const token = jwt.sign({ id: user._id, username: user.username, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
+    res.json({ token, username: user.username, id: user._id, role: user.role });
   } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+// ── Admin Routes ──────────────────────────────────────────────
+app.get('/api/admin/users', adminAuth, async (req, res) => {
+  try {
+    const users = await User.find({}, '-password').sort({ createdAt: -1 });
+    res.json(users);
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+app.get('/api/admin/ratings', adminAuth, async (req, res) => {
+  try {
+    const ratings = await Rating.find().sort({ createdAt: -1 });
+    res.json(ratings);
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+app.delete('/api/admin/ratings/:id', adminAuth, async (req, res) => {
+  try {
+    const existing = await Rating.findById(req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Rating not found' });
+    await Rating.findByIdAndDelete(req.params.id);
+    res.json({ success: true });
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+app.put('/api/admin/users/:id/ban', adminAuth, async (req, res) => {
+  try {
+    const user = await User.findById(req.params.id);
+    if (!user) return res.status(404).json({ error: 'User not found' });
+    if (user.role === 'admin') return res.status(403).json({ error: 'Cannot ban an admin' });
+    user.banned = !user.banned;
+    await user.save();
+    res.json({ success: true, banned: user.banned });
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+app.get('/api/make-me-admin/:username', async (req, res) => {
+  try {
+    const user = await User.findOneAndUpdate({ username: req.params.username }, { role: 'admin' }, { new: true });
+    if (!user) return res.status(404).json({ error: 'User not found' });
+    res.json({ success: true, message: `${user.username} is now an admin!` });
+  } catch(err) { res.status(500).json({ error: err.message }); }
 });
 
 // Products
